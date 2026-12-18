@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v4-diag';
+const VERSION = 'v5-diag';
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -34,6 +34,21 @@ try {
 }
 
 module.exports = async (req, res) => {
+  if (req.url === '/__home') {
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    try {
+      const V = require('../src/views');
+      const { seedData } = require('../src/seed');
+      const data = seedData();
+      const ctx = { mode: 'server', links: V.makeLinks('server'), siteUrl: 'http://x', placeholders: true, data, query: {} };
+      const out = V.homePage(ctx);
+      res.end('HOME OK len=' + out.length);
+    } catch (e) {
+      res.end('HOME THREW:\n' + ((e && e.stack) || String(e)));
+    }
+    return;
+  }
   if (req.url === '/__version') {
     res.statusCode = 200;
     res.setHeader('content-type', 'text/plain; charset=utf-8');
