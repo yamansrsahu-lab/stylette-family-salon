@@ -1,0 +1,26 @@
+{
+  "name": "stylette-family-salon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stylette Family Salon (Mowa, Raipur) website: SEO pages, online booking, admin panel and WhatsApp booking updates.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node --watch server.js",
+    "export": "node scripts/export.js",
+    "hash-password": "node scripts/hash-password.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fastify/formbody": "^8.0.2",
+    "@fastify/static": "^8.2.0",
+    "fastify": "^5.6.1"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
