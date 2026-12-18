@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v12-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v13-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -100,9 +100,20 @@ module.exports = async (req, res) => {
     return;
   }
 
+  // DIAGNOSTIC: tiny HTML at the bare root, to test whether the root path itself
+  // is the problem (vs. the home content). Everything else is unchanged.
+  if (req.url === '/' || req.url.indexOf('/?') === 0) {
+    const tiny = Buffer.from('<!doctype html><html><head><meta charset="utf-8"><title>root ok</title></head><body>ROOT OK ' + VERSION + '</body></html>', 'utf8');
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.setHeader('content-length', String(tiny.length));
+    res.end(tiny);
+    return;
+  }
+
   // DIAGNOSTIC: serve home directly (bypassing Fastify's send) to test whether
   // the crash is in Fastify's response path for the large home payload.
-  if ((req.method === 'GET' || req.method === 'HEAD') && (req.url === '/' || req.url.indexOf('/?') === 0 || req.url === '/__directhome')) {
+  if ((req.method === 'GET' || req.method === 'HEAD') && (req.url === '/__directhome')) {
     try {
       await ready;
       const V = require('../src/views');
