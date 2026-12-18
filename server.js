@@ -44,7 +44,7 @@ function buildApp(opts) {
   app.decorate('store', store);
 
   app.register(require('@fastify/formbody'));
-  app.register(require('@fastify/static'), { root: path.join(__dirname, 'public', 'assets'), prefix: '/assets/', maxAge: '7d' });
+  app.register(require('@fastify/static'), { root: path.join(__dirname, 'webroot', 'assets'), prefix: '/assets/', maxAge: '7d' });
   app.register(require('@fastify/static'), { root: uploadsDir, prefix: '/uploads/', decorateReply: false, maxAge: '30d' });
 
   // ---------- security headers ----------

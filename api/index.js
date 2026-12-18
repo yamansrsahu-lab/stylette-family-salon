@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v13-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v14-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');

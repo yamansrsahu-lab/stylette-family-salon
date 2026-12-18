@@ -49,7 +49,7 @@ for (const [f, html0] of Object.entries(pages)) {
   fs.writeFileSync(path.join(out, f), html);
 }
 
-const assets = path.join(__dirname, '..', 'public', 'assets');
+const assets = path.join(__dirname, '..', 'webroot', 'assets');
 for (const f of fs.readdirSync(assets)) fs.copyFileSync(path.join(assets, f), path.join(out, 'assets', f));
 fs.copyFileSync(path.join(__dirname, '..', 'src', 'shared.js'), path.join(out, 'assets', 'shared.js'));
 fs.writeFileSync(path.join(out, 'sitemap.xml'), V.sitemap(ctx));
