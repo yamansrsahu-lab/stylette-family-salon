@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v5-diag';
+const VERSION = 'v6-diag';
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -34,6 +34,19 @@ try {
 }
 
 module.exports = async (req, res) => {
+  if (req.url === '/__realhome') {
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    try {
+      await ready;
+      const r = await app.inject({ method: 'GET', url: '/', headers: { host: req.headers.host || 'x' } });
+      res.end('INJECT / -> HTTP ' + r.statusCode + ' len=' + (r.rawPayload ? r.rawPayload.length : 0) + '\n\n' +
+        (r.statusCode >= 400 ? String(r.payload).slice(0, 3000) : 'OK (route works in-process)'));
+    } catch (e) {
+      res.end('INJECT THREW:\n' + ((e && e.stack) || String(e)));
+    }
+    return;
+  }
   if (req.url === '/__home') {
     res.statusCode = 200;
     res.setHeader('content-type', 'text/plain; charset=utf-8');
