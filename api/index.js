@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v11-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v12-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -41,6 +41,23 @@ module.exports = async (req, res) => {
     res.setHeader('content-type', 'text/plain; charset=utf-8');
     res.setHeader('content-length', String(buf.length));
     res.end(buf);
+    return;
+  }
+  // Probe: send first N chars of home as text/html (to find what breaks Vercel's HTML path).
+  if (req.url.indexOf('/__htmlprefix') === 0) {
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    try {
+      await ready;
+      const V = require('../src/views');
+      const siteUrl = String(process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+      const ctx = { mode: 'server', links: V.makeLinks('server'), siteUrl, placeholders: process.env.SHOW_PLACEHOLDERS !== '0', data: app.store.data, query: {} };
+      const s = V.homePage(ctx);
+      const n = Number((req.url.split('?n=')[1] || '52542')) || 52542;
+      const buf = Buffer.from(s.slice(0, n), 'utf8');
+      res.setHeader('content-length', String(buf.length));
+      res.end(buf);
+    } catch (e) { try { res.end('<!--err ' + ((e && e.message) || e) + '-->'); } catch (_) {} }
     return;
   }
   // Probe: scan the home HTML for control chars, surrogates and non-ASCII code points.
