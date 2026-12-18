@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v8-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v9-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -38,6 +38,27 @@ module.exports = async (req, res) => {
     res.setHeader('content-type', 'text/plain; charset=utf-8');
     res.end(VERSION + (initError ? '\nINIT_ERROR:\n' + ((initError && initError.stack) || String(initError)) : '\ninit: ok') +
       (lastError ? '\n\nLAST_ERROR:\n' + ((lastError && lastError.stack) || String(lastError)) : '\nlast_error: none'));
+    return;
+  }
+
+  // DIAGNOSTIC: serve home directly (bypassing Fastify's send) to test whether
+  // the crash is in Fastify's response path for the large home payload.
+  if ((req.method === 'GET' || req.method === 'HEAD') && (req.url === '/' || req.url.indexOf('/?') === 0 || req.url === '/__directhome')) {
+    try {
+      await ready;
+      const V = require('../src/views');
+      const siteUrl = String(process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+      const ctx = { mode: 'server', links: V.makeLinks('server'), siteUrl, placeholders: process.env.SHOW_PLACEHOLDERS !== '0', data: app.store.data, query: {} };
+      const buf = Buffer.from(V.homePage(ctx), 'utf8');
+      res.statusCode = 200;
+      res.setHeader('content-type', 'text/html; charset=utf-8');
+      res.setHeader('content-length', String(buf.length));
+      res.setHeader('cache-control', 'no-cache');
+      res.end(buf);
+    } catch (e) {
+      lastError = e;
+      try { if (!res.headersSent) { res.statusCode = 500; res.setHeader('content-type', 'text/plain; charset=utf-8'); res.end('DIRECT HOME ERROR\n\n' + ((e && e.stack) || String(e))); } } catch (_) {}
+    }
     return;
   }
 
