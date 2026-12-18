@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v9-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v10-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -33,6 +33,16 @@ try {
 }
 
 module.exports = async (req, res) => {
+  // Probe: send N bytes of pure ASCII (no Fastify) to test a size threshold.
+  if (req.url.indexOf('/__ascii') === 0) {
+    const n = Number((req.url.split('?n=')[1] || '52000')) || 52000;
+    const buf = Buffer.alloc(n, 120); // 'x'
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    res.setHeader('content-length', String(buf.length));
+    res.end(buf);
+    return;
+  }
   if (req.url === '/__version') {
     res.statusCode = 200;
     res.setHeader('content-type', 'text/plain; charset=utf-8');
