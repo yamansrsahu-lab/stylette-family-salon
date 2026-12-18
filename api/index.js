@@ -5,7 +5,7 @@
 const os = require('os');
 const path = require('path');
 
-const VERSION = 'v10-diag node=' + process.version + ' platform=' + process.platform;
+const VERSION = 'v11-diag node=' + process.version + ' platform=' + process.platform;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -41,6 +41,38 @@ module.exports = async (req, res) => {
     res.setHeader('content-type', 'text/plain; charset=utf-8');
     res.setHeader('content-length', String(buf.length));
     res.end(buf);
+    return;
+  }
+  // Probe: scan the home HTML for control chars, surrogates and non-ASCII code points.
+  if (req.url === '/__homescan' || req.url.indexOf('/__homeprefix') === 0) {
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    try {
+      await ready;
+      const V = require('../src/views');
+      const siteUrl = String(process.env.SITE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+      const ctx = { mode: 'server', links: V.makeLinks('server'), siteUrl, placeholders: process.env.SHOW_PLACEHOLDERS !== '0', data: app.store.data, query: {} };
+      const s = V.homePage(ctx);
+      if (req.url.indexOf('/__homeprefix') === 0) {
+        const n = Number((req.url.split('?n=')[1] || '20000')) || 20000;
+        const buf = Buffer.from(s.slice(0, n), 'utf8');
+        res.setHeader('content-length', String(buf.length));
+        res.end(buf);
+        return;
+      }
+      const weird = [];
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        if (c < 32 && c !== 9 && c !== 10 && c !== 13) weird.push(i + ':ctrl:' + c);
+        else if (c >= 0xD800 && c <= 0xDBFF) { const n2 = s.charCodeAt(i + 1); if (!(n2 >= 0xDC00 && n2 <= 0xDFFF)) weird.push(i + ':LONE_HI:' + c.toString(16)); }
+        else if (c >= 0xDC00 && c <= 0xDFFF) { const p = s.charCodeAt(i - 1); if (!(p >= 0xD800 && p <= 0xDBFF)) weird.push(i + ':LONE_LO:' + c.toString(16)); }
+      }
+      const nonascii = {};
+      for (const ch of s) { const c = ch.codePointAt(0); if (c > 127) nonascii[c] = (nonascii[c] || 0) + 1; }
+      res.end('len=' + s.length + '\nbyteLen=' + Buffer.byteLength(s, 'utf8') + '\nweird(' + weird.length + ')=' + JSON.stringify(weird.slice(0, 80)) + '\nnonasciiCodepoints=' + JSON.stringify(nonascii));
+    } catch (e) {
+      res.end('SCAN ERROR\n' + ((e && e.stack) || String(e)));
+    }
     return;
   }
   if (req.url === '/__version') {
