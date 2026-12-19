@@ -2,19 +2,20 @@
 /*
  * Vercel serverless entry point.
  *
- * vercel.json rewrites every request (including the bare root "/") to this
+ * vercel.json routes every request (including the bare root "/") to this
  * function, which hands it to the Fastify app built in ../server.js.
+ * server.js's app.listen() is never called here (require.main !== module).
  *
- * Vercel runtime notes:
- *  - The filesystem is read-only except for /tmp, so the JSON data store lives
- *    under os.tmpdir() unless DATA_DIR is set explicitly.
- *  - The app is built once per cold start and reused across invocations.
- *  - Cold-start failures are captured (not left as unhandled rejections, which
- *    would crash the whole invocation as FUNCTION_INVOCATION_FAILED) and are
- *    surfaced to the response so the real cause is visible.
+ * DEMO ONLY: Vercel has no persistent disk. This app stores bookings, admin
+ * edits and uploaded photos under DATA_DIR, which defaults to the OS temp dir
+ * here and is wiped on every cold start. Data does NOT persist on Vercel. For a
+ * real deployment that keeps bookings, use a host with a persistent disk (see
+ * README: Render / Railway / a VPS).
  */
 const os = require('os');
 const path = require('path');
+
+const VERSION = 'v16 node=' + process.version;
 
 if (!process.env.DATA_DIR) {
   process.env.DATA_DIR = path.join(os.tmpdir(), 'stylette-data');
@@ -32,7 +33,6 @@ try {
   const { buildApp } = require('../server.js');
   app = buildApp({ logger: false });
   ready = app.ready();
-  // Attach the catch synchronously so a rejection never goes unhandled.
   ready.catch((e) => { initError = initError || e; });
 } catch (e) {
   initError = e;
@@ -46,6 +46,13 @@ function fail(res, label, err) {
 }
 
 module.exports = async (req, res) => {
+  if (req.url === '/__version') {
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    res.end(VERSION + (initError ? '\nINIT_ERROR: ' + ((initError && initError.message) || initError) : '\ninit: ok'));
+    return;
+  }
+
   try {
     await ready;
   } catch (e) {

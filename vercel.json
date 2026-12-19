@@ -1,11 +1,9 @@
 {
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "webroot/**"
-    }
-  },
-  "rewrites": [
-    { "source": "/", "destination": "/api/index" },
-    { "source": "/:path*", "destination": "/api/index" }
+  "version": 2,
+  "builds": [
+    { "src": "api/index.js", "use": "@vercel/node", "config": { "includeFiles": ["webroot/**", "src/**"] } }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "/api/index.js" }
   ]
 }
